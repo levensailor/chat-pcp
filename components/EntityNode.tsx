@@ -37,8 +37,8 @@ function ImageFill({ url, fallback }: { url: string; fallback: string }) {
 
   useEffect(() => () => texture?.dispose(), [texture])
 
-  if (!texture) return <meshBasicMaterial color={fallback} />
-  return <meshBasicMaterial map={texture} toneMapped={false} />
+  if (!texture) return <meshBasicMaterial color={fallback} depthTest={false} />
+  return <meshBasicMaterial map={texture} toneMapped={false} depthTest={false} />
 }
 
 export function EntityNode({ entity }: { entity: Entity }) {
@@ -51,7 +51,7 @@ export function EntityNode({ entity }: { entity: Entity }) {
   const url = entity.blobId ? media[entity.blobId] : undefined
   const selected = selectedId === entity.id
   const hot = hotRimId === entity.id || link?.snappedId === entity.id || link?.fromId === entity.id
-  const labelY = -(DISC_RADIUS * entity.scale + 0.18)
+  const labelY = -(DISC_RADIUS * entity.scale + 0.34)
 
   useFrame(({ camera }) => {
     const next = facing(center, [camera.position.x, camera.position.y, camera.position.z])
@@ -71,7 +71,7 @@ export function EntityNode({ entity }: { entity: Entity }) {
             {url && entity.clipType === "image" ? (
               <ImageFill url={url} fallback={color} />
             ) : (
-              <meshBasicMaterial color={color} toneMapped={false} />
+              <meshBasicMaterial color={color} toneMapped={false} depthTest={false} />
             )}
           </mesh>
           <mesh raycast={() => null} position={[0, 0, 0.01]} renderOrder={3}>
@@ -81,18 +81,18 @@ export function EntityNode({ entity }: { entity: Entity }) {
               transparent
               opacity={hot ? 1 : selected ? 0.72 : 0.28}
               depthWrite={false}
+              depthTest={false}
               toneMapped={false}
             />
           </mesh>
           <mesh userData={{ pick: "rim", id: entity.id }} position={[0, 0, 0.02]} renderOrder={3}>
             <ringGeometry args={[DISC_RADIUS * 0.72, DISC_RADIUS + 0.11, 64]} />
-            <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+            <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} />
           </mesh>
         </group>
         {shown ? (
           <Html
             center
-            distanceFactor={7}
             position={[0, labelY, 0]}
             zIndexRange={[4, 0]}
             style={{ pointerEvents: "none" }}
@@ -106,8 +106,7 @@ export function EntityNode({ entity }: { entity: Entity }) {
         {shown && selected && url && entity.kind === "audio" ? (
           <Html
             center
-            distanceFactor={7}
-            position={[0, labelY - 0.28, 0]}
+            position={[0, labelY - 0.34, 0]}
             zIndexRange={[4, 0]}
             style={{ pointerEvents: "auto" }}
           >
@@ -117,8 +116,7 @@ export function EntityNode({ entity }: { entity: Entity }) {
         {shown && selected && url && entity.clipType === "video" ? (
           <Html
             center
-            distanceFactor={7}
-            position={[0, labelY - 0.42, 0]}
+            position={[0, labelY - 0.55, 0]}
             zIndexRange={[4, 0]}
             style={{ pointerEvents: "auto" }}
           >

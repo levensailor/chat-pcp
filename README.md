@@ -22,7 +22,7 @@ vercel --prod --yes
 
 ## Live
 
-The production URL is added after the first Vercel deploy.
+https://chat-pcp.vercel.app
 
 ## Login
 
