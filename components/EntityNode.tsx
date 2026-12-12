@@ -14,31 +14,37 @@ function ImageFill({ url, fallback }: { url: string; fallback: string }) {
 
   useEffect(() => {
     let alive = true
-    const loader = new THREE.TextureLoader()
-    loader.load(
-      url,
-      (next) => {
-        if (!alive) {
-          next.dispose()
-          return
-        }
-        next.colorSpace = THREE.SRGBColorSpace
-        setTexture(next)
-      },
-      undefined,
-      () => {
-        if (alive) setTexture(null)
-      },
-    )
+    let current: THREE.Texture | null = null
+    const image = new Image()
+    image.onload = () => {
+      if (!alive) return
+      const next = new THREE.Texture(image)
+      next.colorSpace = THREE.SRGBColorSpace
+      next.needsUpdate = true
+      current = next
+      setTexture(next)
+    }
+    image.onerror = () => {
+      if (alive) setTexture(null)
+    }
+    image.src = url
     return () => {
       alive = false
+      current?.dispose()
+      setTexture(null)
     }
   }, [url])
 
-  useEffect(() => () => texture?.dispose(), [texture])
-
   if (!texture) return <meshBasicMaterial color={fallback} depthTest={false} />
-  return <meshBasicMaterial map={texture} toneMapped={false} depthTest={false} />
+  return (
+    <meshBasicMaterial
+      key={texture.uuid}
+      map={texture}
+      color="#ffffff"
+      toneMapped={false}
+      depthTest={false}
+    />
+  )
 }
 
 export function EntityNode({ entity }: { entity: Entity }) {
