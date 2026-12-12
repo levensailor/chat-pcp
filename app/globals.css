@@ -265,7 +265,18 @@ button {
   outline-offset: 3px;
 }
 
+.labels {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+
 .node-copy {
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 168px;
   text-align: center;
   user-select: none;
@@ -293,6 +304,7 @@ button {
 .node-media {
   width: 148px;
   height: 32px;
+  pointer-events: auto;
 }
 
 .node-media.video {

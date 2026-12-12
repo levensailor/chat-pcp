@@ -5,7 +5,7 @@ import { OrbitControls } from "@react-three/drei"
 import { Canvas, useThree } from "@react-three/fiber"
 import * as THREE from "three"
 import { useBoard } from "@/components/Board"
-import { Entities } from "@/components/EntityNode"
+import { Entities, Labels } from "@/components/EntityNode"
 import { Connections, GhostLink, LinkDrag } from "@/components/LinkDrag"
 import {
   CLICK_THRESHOLD_PX,
@@ -329,6 +329,7 @@ export function Globe() {
       >
         <GlobeSurface />
         <Entities />
+        <Labels />
         <Connections />
         <LinkDrag />
         <GhostLink />
