@@ -33,6 +33,12 @@ export type Placement = {
   y: number
 }
 
+export type AssignTarget = {
+  id: string
+  x: number
+  y: number
+}
+
 export type LinkDraft = {
   fromId: string
   snappedId: string | null
@@ -55,12 +61,16 @@ type BoardContextValue = {
   hotRimId: string | null
   grabbing: boolean
   placement: Placement | null
+  assign: AssignTarget | null
   link: LinkDraft | null
   ghost: Ghost | null
   hoveredRef: MutableRefObject<string | null>
   selectedRef: MutableRefObject<string | null>
   entitiesRef: MutableRefObject<Entity[]>
   select: (id: string) => void
+  openAssign: (id: string, x: number, y: number) => void
+  closeAssign: () => void
+  assignImage: (id: string, file: Blob) => Promise<void>
   setHover: (id: string | null, rimId: string | null) => void
   setGrabbing: (grabbing: boolean) => void
   clickEmpty: (theta: number, phi: number, x: number, y: number) => void
@@ -93,6 +103,7 @@ export function BoardProvider({ children }: { children: ReactNode }) {
   const [hotRimId, setHotRimId] = useState<string | null>(null)
   const [grabbing, setGrabbingState] = useState(false)
   const [placement, setPlacement] = useState<Placement | null>(null)
+  const [assign, setAssign] = useState<AssignTarget | null>(null)
   const [link, setLink] = useState<LinkDraft | null>(null)
   const [ghost, setGhost] = useState<Ghost | null>(null)
 
@@ -116,12 +127,16 @@ export function BoardProvider({ children }: { children: ReactNode }) {
     void (async () => {
       const board = await loadBoard()
       const urls: Record<string, string> = {}
+      const blobIds = new Set<string>()
       for (const entity of board.entities) {
-        if (!entity.blobId) continue
-        const blob = await getBlob(entity.blobId)
+        if (entity.blobId) blobIds.add(entity.blobId)
+        if (entity.imageId) blobIds.add(entity.imageId)
+      }
+      for (const blobId of blobIds) {
+        const blob = await getBlob(blobId)
         if (!blob) continue
         const url = URL.createObjectURL(blob)
-        urls[entity.blobId] = url
+        urls[blobId] = url
         created.push(url)
       }
       if (cancel) {
@@ -155,6 +170,17 @@ export function BoardProvider({ children }: { children: ReactNode }) {
 
   const select = useCallback((id: string) => {
     setSelectedId(id)
+    setAssign((current) => (current?.id === id ? current : null))
+  }, [])
+
+  const openAssign = useCallback((id: string, x: number, y: number) => {
+    setSelectedId(id)
+    setPlacement(null)
+    setAssign({ id, x, y })
+  }, [])
+
+  const closeAssign = useCallback(() => {
+    setAssign(null)
   }, [])
 
   const setHover = useCallback((id: string | null, rimId: string | null) => {
@@ -179,6 +205,7 @@ export function BoardProvider({ children }: { children: ReactNode }) {
       return
     }
     setSelectedId(null)
+    setAssign(null)
     setPlacement({ theta, phi: clampPhi(phi), x, y })
   }, [])
 
@@ -255,18 +282,54 @@ export function BoardProvider({ children }: { children: ReactNode }) {
     setEntities((list) => list.filter((item) => item.id !== id))
     setEdges((list) => list.filter((edge) => edge.a !== id && edge.b !== id))
     setSelectedId(null)
-    if (!entity?.blobId) return
-    const blobId = entity.blobId
-    const stillUsed = entitiesRef.current.some((item) => item.id !== id && item.blobId === blobId)
-    if (stillUsed) return
-    void deleteBlob(blobId)
+    setAssign((current) => (current?.id === id ? null : current))
+    const blobIds = [entity?.blobId, entity?.imageId].filter((blobId): blobId is string => !!blobId)
+    for (const blobId of blobIds) {
+      const stillUsed = entitiesRef.current.some(
+        (item) => item.id !== id && (item.blobId === blobId || item.imageId === blobId),
+      )
+      if (stillUsed) continue
+      void deleteBlob(blobId)
+      setMedia((current) => {
+        const url = current[blobId]
+        if (url) URL.revokeObjectURL(url)
+        if (!current[blobId]) return current
+        const next = { ...current }
+        delete next[blobId]
+        return next
+      })
+    }
+  }, [])
+
+  const assignImage = useCallback(async (id: string, file: Blob) => {
+    if (file.type && !file.type.startsWith("image/")) return
+    const entity = entitiesRef.current.find((item) => item.id === id)
+    if (!entity) return
+    const imageId = crypto.randomUUID()
+    try {
+      await putBlob(imageId, file)
+    } catch {
+      /* the picture still shows for this session */
+    }
+    const url = URL.createObjectURL(file)
+    const previous = entity.imageId
+    const stillUsed =
+      !!previous &&
+      entitiesRef.current.some(
+        (item) => item.id !== id && (item.blobId === previous || item.imageId === previous),
+      )
+    setEntities((list) => list.map((item) => (item.id === id ? { ...item, imageId } : item)))
     setMedia((current) => {
-      const url = current[blobId]
-      if (url) URL.revokeObjectURL(url)
-      const next = { ...current }
-      delete next[blobId]
+      const next = { ...current, [imageId]: url }
+      if (previous && !stillUsed) {
+        const old = next[previous]
+        if (old) URL.revokeObjectURL(old)
+        delete next[previous]
+      }
       return next
     })
+    if (previous && !stillUsed) void deleteBlob(previous)
+    setAssign(null)
   }, [])
 
   const addEntity = useCallback(async (entity: Entity, blob?: Blob) => {
@@ -288,6 +351,7 @@ export function BoardProvider({ children }: { children: ReactNode }) {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setPlacement(null)
+        setAssign(null)
         return
       }
       if (event.key !== "Backspace" && event.key !== "Delete") return
@@ -313,12 +377,16 @@ export function BoardProvider({ children }: { children: ReactNode }) {
       hotRimId,
       grabbing,
       placement,
+      assign,
       link,
       ghost,
       hoveredRef,
       selectedRef,
       entitiesRef,
       select,
+      openAssign,
+      closeAssign,
+      assignImage,
       setHover,
       setGrabbing,
       clickEmpty,
@@ -342,9 +410,13 @@ export function BoardProvider({ children }: { children: ReactNode }) {
       hotRimId,
       grabbing,
       placement,
+      assign,
       link,
       ghost,
       select,
+      openAssign,
+      closeAssign,
+      assignImage,
       setHover,
       setGrabbing,
       clickEmpty,

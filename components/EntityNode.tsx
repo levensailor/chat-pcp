@@ -47,6 +47,7 @@ export function EntityNode({ entity }: { entity: Entity }) {
   const center = entityCenter(entity.theta, entity.phi)
   const color = entity.kind === "emotion" && entity.color ? entity.color : KIND_META[entity.kind].color
   const url = entity.blobId ? media[entity.blobId] : undefined
+  const picture = (entity.imageId && media[entity.imageId]) || (entity.clipType === "image" ? url : undefined)
   const selected = selectedId === entity.id
   const hot = hotRimId === entity.id || link?.snappedId === entity.id || link?.fromId === entity.id
   useFrame(({ camera }) => {
@@ -60,8 +61,8 @@ export function EntityNode({ entity }: { entity: Entity }) {
         <group scale={entity.scale}>
           <mesh userData={{ pick: "body", id: entity.id }} renderOrder={2}>
             <circleGeometry args={[DISC_RADIUS, 56]} />
-            {url && entity.clipType === "image" ? (
-              <ImageFill url={url} fallback={color} />
+            {picture ? (
+              <ImageFill url={picture} fallback={color} />
             ) : (
               <meshBasicMaterial color={color} toneMapped={false} depthTest={false} />
             )}

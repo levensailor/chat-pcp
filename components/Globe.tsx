@@ -244,12 +244,12 @@ function Interaction({
         return
       }
       if (current.type === "body" && !current.moved) {
-        boardRef.current.select(current.id)
+        boardRef.current.openAssign(current.id, event.clientX, event.clientY)
         return
       }
       if (current.type === "rim") {
         if (current.moved) boardRef.current.endLink()
-        else boardRef.current.select(current.id)
+        else boardRef.current.openAssign(current.id, event.clientX, event.clientY)
       }
     }
 

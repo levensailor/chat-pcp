@@ -23,6 +23,7 @@ export type Entity = {
   body?: string
   clipType?: ClipType
   blobId?: string
+  imageId?: string
   color?: string
 }
 

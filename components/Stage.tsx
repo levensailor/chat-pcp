@@ -3,6 +3,7 @@
 import { Component, type ReactNode } from "react"
 import { BoardProvider, useBoard } from "@/components/Board"
 import { CreateMenu } from "@/components/CreateMenu"
+import { ImageAssign } from "@/components/ImageAssign"
 import { Globe } from "@/components/Globe"
 import { APP_NAME, HINT, WEBGL_MESSAGE } from "@/lib/copy"
 
@@ -38,6 +39,7 @@ function Frame() {
       <div className="vignette" />
       {showHint ? <p className="hint">{HINT}</p> : null}
       <CreateMenu />
+      <ImageAssign />
     </main>
   )
 }
