@@ -79,7 +79,7 @@ export function rimToward(from: Vec3, to: Vec3, radius: number): Vec3 {
 export function liftMid(a: Vec3, b: Vec3): Vec3 {
   const mid = mul(add(a, b), 0.5)
   const lift = 0.16 + length(sub(a, b)) * 0.07
-  const outward = length(mid) > 0.35 ? normalize(mid) : [0, 1, 0]
+  const outward: Vec3 = length(mid) > 0.35 ? normalize(mid) : [0, 1, 0]
   return add(mid, mul(outward, lift))
 }
 
