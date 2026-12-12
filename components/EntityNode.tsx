@@ -44,22 +44,18 @@ function ImageFill({ url, fallback }: { url: string; fallback: string }) {
 export function EntityNode({ entity }: { entity: Entity }) {
   const { media, selectedId, hotRimId, link } = useBoard()
   const group = useRef<THREE.Group>(null)
-  const shownRef = useRef(true)
-  const [shown, setShown] = useState(true)
+  const label = useRef<HTMLDivElement>(null)
   const center = entityCenter(entity.theta, entity.phi)
   const color = entity.kind === "emotion" && entity.color ? entity.color : KIND_META[entity.kind].color
   const url = entity.blobId ? media[entity.blobId] : undefined
   const selected = selectedId === entity.id
   const hot = hotRimId === entity.id || link?.snappedId === entity.id || link?.fromId === entity.id
-  const labelY = -(DISC_RADIUS * entity.scale + 0.34)
+  const labelY = -(DISC_RADIUS * entity.scale + 0.22)
 
   useFrame(({ camera }) => {
     const next = facing(center, [camera.position.x, camera.position.y, camera.position.z])
     if (group.current) group.current.visible = next
-    if (next !== shownRef.current) {
-      shownRef.current = next
-      setShown(next)
-    }
+    if (label.current) label.current.style.visibility = next ? "visible" : "hidden"
   })
 
   return (
@@ -90,20 +86,13 @@ export function EntityNode({ entity }: { entity: Entity }) {
             <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} />
           </mesh>
         </group>
-        {shown ? (
-          <Html
-            center
-            position={[0, labelY, 0]}
-            zIndexRange={[4, 0]}
-            style={{ pointerEvents: "none" }}
-          >
-            <div className="node-copy" title={entity.body ?? entity.title}>
-              <span className="node-kind">{KIND_META[entity.kind].label}</span>
-              <span className="node-title">{entity.title}</span>
-            </div>
-          </Html>
-        ) : null}
-        {shown && selected && url && entity.kind === "audio" ? (
+        <Html center position={[0, labelY, 0]} zIndexRange={[4, 0]} style={{ pointerEvents: "none" }}>
+          <div ref={label} className="node-copy" title={entity.body ?? entity.title}>
+            <span className="node-kind">{KIND_META[entity.kind].label}</span>
+            <span className="node-title">{entity.title}</span>
+          </div>
+        </Html>
+        {selected && url && entity.kind === "audio" ? (
           <Html
             center
             position={[0, labelY - 0.34, 0]}
@@ -113,7 +102,7 @@ export function EntityNode({ entity }: { entity: Entity }) {
             <audio className="node-media" src={url} controls preload="metadata" />
           </Html>
         ) : null}
-        {shown && selected && url && entity.clipType === "video" ? (
+        {selected && url && entity.clipType === "video" ? (
           <Html
             center
             position={[0, labelY - 0.55, 0]}
