@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-13 08:36 EST
+
+- Click an existing idea and choose an image. The picture is resized and rounded to fit the disc.
+
 ## 2026-12-11 22:46 EST
 
 - Click an idea to give its text an image.

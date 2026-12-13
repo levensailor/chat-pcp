@@ -70,6 +70,7 @@ type BoardContextValue = {
   select: (id: string) => void
   openAssign: (id: string, x: number, y: number) => void
   closeAssign: () => void
+  registerFileInput: (node: HTMLInputElement | null) => void
   assignImage: (id: string, file: Blob) => Promise<void>
   setHover: (id: string | null, rimId: string | null) => void
   setGrabbing: (grabbing: boolean) => void
@@ -112,6 +113,7 @@ export function BoardProvider({ children }: { children: ReactNode }) {
   const entitiesRef = useRef(entities)
   const edgesRef = useRef(edges)
   const linkRef = useRef<LinkDraft | null>(null)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
   const placementRef = useRef<Placement | null>(null)
   const mediaRef = useRef(media)
 
@@ -173,10 +175,18 @@ export function BoardProvider({ children }: { children: ReactNode }) {
     setAssign((current) => (current?.id === id ? current : null))
   }, [])
 
+  const registerFileInput = useCallback((node: HTMLInputElement | null) => {
+    fileInputRef.current = node
+  }, [])
+
   const openAssign = useCallback((id: string, x: number, y: number) => {
     setSelectedId(id)
     setPlacement(null)
     setAssign({ id, x, y })
+    const input = fileInputRef.current
+    if (!input) return
+    input.value = ""
+    input.click()
   }, [])
 
   const closeAssign = useCallback(() => {
@@ -386,6 +396,7 @@ export function BoardProvider({ children }: { children: ReactNode }) {
       select,
       openAssign,
       closeAssign,
+      registerFileInput,
       assignImage,
       setHover,
       setGrabbing,
@@ -416,6 +427,7 @@ export function BoardProvider({ children }: { children: ReactNode }) {
       select,
       openAssign,
       closeAssign,
+      registerFileInput,
       assignImage,
       setHover,
       setGrabbing,

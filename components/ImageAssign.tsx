@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react"
 import { useBoard } from "@/components/Board"
-import { IMAGE_ASSIGN, IMAGE_FILE_LABEL, IMAGE_REJECT } from "@/lib/copy"
+import { imageForBubble } from "@/lib/bubbleImage"
+import { IMAGE_ASSIGN, IMAGE_REJECT } from "@/lib/copy"
 import { KIND_META } from "@/lib/kinds"
 
 const MENU_MARGIN = 160
@@ -11,82 +12,69 @@ function clampMenu(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
 }
 
-async function fileIsImage(file: File): Promise<boolean> {
-  if (typeof createImageBitmap !== "function") return file.type.startsWith("image/")
-  try {
-    const bitmap = await createImageBitmap(file)
-    bitmap.close()
-    return true
-  } catch {
-    return false
-  }
-}
-
 export function ImageAssign() {
-  const { assign, entities, closeAssign, assignImage } = useBoard()
+  const { assign, entities, closeAssign, assignImage, registerFileInput } = useBoard()
   const [note, setNote] = useState<string | null>(null)
-  const [wide, setWide] = useState(() => window.matchMedia("(min-width: 760px)").matches)
-  const openedAt = useRef(0)
-  const seen = useRef<string | null>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const targetId = useRef<string | null>(null)
   const entity = assign ? entities.find((item) => item.id === assign.id) : undefined
+  if (assign) targetId.current = assign.id
 
   useEffect(() => {
-    const media = window.matchMedia("(min-width: 760px)")
-    const apply = () => setWide(media.matches)
-    apply()
-    media.addEventListener("change", apply)
-    return () => media.removeEventListener("change", apply)
-  }, [])
+    const input = inputRef.current
+    registerFileInput(input)
+    const onCancel = () => closeAssign()
+    input?.addEventListener("cancel", onCancel)
+    return () => {
+      input?.removeEventListener("cancel", onCancel)
+      registerFileInput(null)
+    }
+  }, [registerFileInput, closeAssign])
 
   useEffect(() => {
     setNote(null)
   }, [assign])
 
-  if (assign && seen.current !== assign.id) {
-    seen.current = assign.id
-    openedAt.current = performance.now()
-  }
-  if (!assign) seen.current = null
-  if (!assign || !entity) return null
-
-  const here = assign
-  const x = clampMenu(here.x, MENU_MARGIN, window.innerWidth - MENU_MARGIN)
-  const y = clampMenu(here.y, MENU_MARGIN, window.innerHeight - MENU_MARGIN)
-
   async function onFile(file: File | undefined) {
-    if (!file || !assign) return
-    const image = await fileIsImage(file)
-    if (!image) {
+    const id = targetId.current
+    if (!id) return
+    if (!file) {
+      closeAssign()
+      return
+    }
+    const fitted = await imageForBubble(file)
+    if (!fitted) {
       setNote(IMAGE_REJECT)
       return
     }
-    await assignImage(assign.id, file)
+    await assignImage(id, fitted)
   }
+
+  const x = assign ? clampMenu(assign.x, MENU_MARGIN, window.innerWidth - MENU_MARGIN) : 0
+  const y = assign ? clampMenu(assign.y, MENU_MARGIN, window.innerHeight - MENU_MARGIN) : 0
 
   return (
     <>
-      <div
-        className="scrim"
-        onClick={() => {
-          if (performance.now() - openedAt.current < 280) return
-          closeAssign()
-        }}
+      <input
+        ref={inputRef}
+        className="file-prompt"
+        type="file"
+        accept="image/*"
+        aria-label={IMAGE_ASSIGN}
+        onChange={(event) => void onFile(event.target.files?.[0])}
       />
-      <div className={wide ? "menu-origin" : "menu-origin stack"} style={wide ? { left: x, top: y } : undefined}>
-        <div className="card">
-          <p className="card-kind">{KIND_META[entity.kind].label}</p>
-          <p className="assign-title">{entity.title}</p>
-          <p className="quiet">{note ?? IMAGE_ASSIGN}</p>
-          <label className="file">
-            {IMAGE_FILE_LABEL}
-            <input
-              type="file"
-              accept="image/*"
-              onChange={(event) => void onFile(event.target.files?.[0])}
-            />
-          </label>
-        </div>
-      </div>
+      {note && assign && entity ? (
+        <>
+          <div className="scrim" onClick={closeAssign} />
+          <div className="menu-origin" style={{ left: x, top: y }}>
+            <div className="card">
+              <p className="card-kind">{KIND_META[entity.kind].label}</p>
+              <p className="assign-title">{entity.title}</p>
+              <p className="quiet">{note}</p>
+            </div>
+          </div>
+        </>
+      ) : null}
     </>
   )
 }

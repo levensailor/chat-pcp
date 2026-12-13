@@ -10,7 +10,7 @@ Jeff Levensailor
 
 ## Use
 
-Open the globe. The cursor is a finger. Drag empty space to turn it. Click to place an idea. Click a disc to give that text an image. Drag a disc to move it. Scroll or pinch to resize. Hover the rim, then drag a line to another idea until it locks. Release anywhere else and the line disappears. Backspace deletes the selected idea.
+Open the globe. The cursor is a finger. Drag empty space to turn it. Click to place an idea. Click a disc and choose an image. It is resized and rounded to fit that disc. Drag a disc to move it. Scroll or pinch to resize. Hover the rim, then drag a line to another idea until it locks. Release anywhere else and the line disappears. Backspace deletes the selected idea.
 
 ## Deploy
 

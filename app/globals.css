@@ -237,6 +237,15 @@ button {
   box-shadow: 0 0 0 2px #07080c, 0 0 0 3px #f7f9fc;
 }
 
+.file-prompt {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
 .file {
   display: inline-block;
   margin-top: 12px;
